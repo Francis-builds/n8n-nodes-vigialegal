@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Published from GitHub Actions through npm trusted publishing (OIDC). No code changes.
+
 ## 0.1.0
 
 - Credential Vigía Legal API (instance URL and API key, tested against `GET /api/v1/llave`).
