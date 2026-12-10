@@ -57,5 +57,8 @@
   },
   "bugs": {
     "url": "https://github.com/Francis-builds/n8n-nodes-vigialegal/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
