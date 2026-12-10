@@ -296,6 +296,16 @@ export const properties: INodeProperties[] = [
 		hint: 'The name of the input binary field containing the file to upload',
 	},
 	{
+		displayName: 'Document Type Code',
+		name: 'tipo',
+		type: 'string',
+		required: true,
+		displayOptions: { show: { ...document, operation: ['upload'] } },
+		default: '',
+		placeholder: 'OPINION_SAT',
+		description: 'Code from the List Types operation of the Document resource',
+	},
+	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
 		type: 'collection',
@@ -308,14 +318,6 @@ export const properties: INodeProperties[] = [
 				name: 'contrato',
 				type: 'string',
 				default: '',
-			},
-			{
-				displayName: 'Document Type Code',
-				name: 'tipo',
-				type: 'string',
-				default: '',
-				description:
-					'Code from the List Types operation. If empty, the API reads it from the file name (for example 03_AAA010101AAA_SEP26.pdf).',
 			},
 			{
 				displayName: 'Employee',

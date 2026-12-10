@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Public RFC Lookup (Look Up) and Filing Calendar (Get ICSOE/SISUB Window), usable with the free key from vigialegal.mx/mcp.
+- Document > Upload: Document Type Code is now a required field (it was optional under Additional Fields), so a file name the API cannot read no longer fails the upload.
 
 ## 0.1.0
 

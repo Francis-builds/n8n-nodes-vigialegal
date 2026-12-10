@@ -104,8 +104,8 @@ describe('supplier', () => {
 describe('document', () => {
 	it('upload: multipart POST with the file, fields and Idempotency-Key', async () => {
 		const ctx = make('document', 'upload', {
-			rfc: 'AAA010101AAA', binaryPropertyName: 'data',
-			additionalFields: { tipo: '03', periodo: '2026-09', reemplazar: true, parte: 1, contrato: '' },
+			rfc: 'AAA010101AAA', binaryPropertyName: 'data', tipo: ' 03 ',
+			additionalFields: { periodo: '2026-09', reemplazar: true, parte: 1, contrato: '' },
 		}, [ok({ id: 'd1', estado: 'processing' }, 202)], { binary: { buffer: Buffer.from('%PDF-1.4'), fileName: 'a.pdf' } });
 		const out = await go(ctx);
 		const { options } = ctx.calls[0];
@@ -123,8 +123,16 @@ describe('document', () => {
 		expect(out[0].json).toEqual({ id: 'd1', estado: 'processing' });
 	});
 
+	it('upload: an empty type code fails before any request', async () => {
+		const ctx = make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', tipo: '  ', additionalFields: {} }, [], {
+			binary: { buffer: Buffer.from('%PDF-1.4'), fileName: 'a.pdf' },
+		});
+		await expect(go(ctx)).rejects.toMatchObject({ message: 'Document Type Code is required' });
+		expect(ctx.calls).toHaveLength(0);
+	});
+
 	it('upload: files over 4 MB fail before any request, pointing to the two-step flow', async () => {
-		const ctx = make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', additionalFields: {} }, [], {
+		const ctx = make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', tipo: '03', additionalFields: {} }, [], {
 			binary: { buffer: Buffer.alloc(DIRECT_UPLOAD_LIMIT_BYTES + 1) },
 		});
 		await expect(go(ctx)).rejects.toMatchObject({
@@ -210,7 +218,7 @@ describe('helpers', () => {
 			const ctx =
 				op === 'create'
 					? make('supplier', 'create', { rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@x.mx' }, [ok({}, 201)])
-					: make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', additionalFields: { tipo: '03' } }, [ok({}, 202)], {
+					: make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', tipo: '03', additionalFields: {} }, [ok({}, 202)], {
 							binary: { buffer: Buffer.from(content), fileName: 'a.pdf' },
 						});
 			await go(ctx);

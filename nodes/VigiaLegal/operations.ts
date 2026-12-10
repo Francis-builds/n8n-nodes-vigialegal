@@ -127,7 +127,14 @@ async function supplierGetStatus(ctx: Ctx, i: number): Promise<Result> {
 async function documentUpload(ctx: Ctx, i: number): Promise<Result> {
 	const rfc = ctx.getNodeParameter('rfc', i) as string;
 	const binaryPropertyName = ctx.getNodeParameter('binaryPropertyName', i) as string;
+	const tipo = (ctx.getNodeParameter('tipo', i) as string).trim();
 	const extra = ctx.getNodeParameter('additionalFields', i, {}) as IDataObject;
+	if (tipo === '') {
+		throw new NodeOperationError(ctx.getNode(), 'Document Type Code is required', {
+			itemIndex: i,
+			description: 'Use a code from the List Types operation of the Document resource, for example OPINION_SAT.',
+		});
+	}
 
 	const binary = ctx.helpers.assertBinaryData(i, binaryPropertyName);
 	const buffer = await ctx.helpers.getBinaryDataBuffer(i, binaryPropertyName);
@@ -149,6 +156,7 @@ async function documentUpload(ctx: Ctx, i: number): Promise<Result> {
 		new Blob([new Uint8Array(buffer)], { type: binary.mimeType || 'application/octet-stream' }),
 		binary.fileName ?? 'documento',
 	);
+	form.append('tipo', tipo);
 	const fields = compact(extra);
 	for (const [key, value] of Object.entries(fields)) {
 		if (key === 'reemplazar') {
