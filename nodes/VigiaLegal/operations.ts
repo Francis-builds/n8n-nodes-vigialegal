@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { IDataObject, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { fetchAll } from './pagination';
+import { filingCalendar, rfcLookup } from './publicTools';
 import { vigiaRequest } from './transport';
 
 /** Direct (multipart) upload limit of the API. */
@@ -256,6 +257,12 @@ export async function runOperation(ctx: Ctx, i: number): Promise<INodeExecutionD
 			break;
 		case 'paymentDecision.checkPurchaseOrder':
 			result = await paymentDecision(ctx, i, 'po');
+			break;
+		case 'rfcLookup.lookUp':
+			result = await rfcLookup(ctx, i);
+			break;
+		case 'filingCalendar.getWindow':
+			result = await filingCalendar(ctx);
 			break;
 		default:
 			throw new NodeOperationError(ctx.getNode(), `Unknown operation: ${resource}.${operation}`, {

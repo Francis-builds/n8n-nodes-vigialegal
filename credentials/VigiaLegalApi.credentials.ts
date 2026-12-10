@@ -32,7 +32,7 @@ export class VigiaLegalApi implements ICredentialType {
 			typeOptions: { password: true },
 			default: '',
 			description:
-				'Issued by an administrator in Settings → API keys. The key is shown once when it is created.',
+				'A free key from vigialegal.mx/mcp works for the Public RFC Lookup and Filing Calendar operations. Supplier, Document and Payment Decision operations need a key issued by the account administrator in Settings → API keys. The key is shown once when it is created.',
 			required: true,
 		},
 	];

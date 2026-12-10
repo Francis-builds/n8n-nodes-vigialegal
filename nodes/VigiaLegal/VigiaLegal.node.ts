@@ -17,7 +17,7 @@ export class VigiaLegal implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Manage suppliers and their REPSE file, and check payments, via the Vigía Legal API',
+		description: 'Manage suppliers and their REPSE file, check payments and look up RFCs in public sources, via the Vigía Legal API',
 		defaults: {
 			name: 'Vigía Legal',
 		},

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Public RFC Lookup (Look Up) and Filing Calendar (Get ICSOE/SISUB Window), usable with the free key from vigialegal.mx/mcp.
+
 ## 0.1.0
 
 - Credential Vigía Legal API (instance URL and API key, tested against `GET /api/v1/llave`).

@@ -4,6 +4,8 @@ import { DOCUMENT_STATUS_OPTIONS, SUPPLIER_STATUS_OPTIONS, TRAFFIC_LIGHT_OPTIONS
 const supplier = { resource: ['supplier'] };
 const document = { resource: ['document'] };
 const decision = { resource: ['paymentDecision'] };
+const rfcLookup = { resource: ['rfcLookup'] };
+const calendar = { resource: ['filingCalendar'] };
 
 const returnAllAndLimit = (show: Record<string, string[]>): INodeProperties[] => [
 	{
@@ -43,7 +45,9 @@ export const properties: INodeProperties[] = [
 		noDataExpression: true,
 		options: [
 			{ name: 'Document', value: 'document' },
+			{ name: 'Filing Calendar', value: 'filingCalendar' },
 			{ name: 'Payment Decision', value: 'paymentDecision' },
+			{ name: 'Public RFC Lookup', value: 'rfcLookup' },
 			{ name: 'Supplier', value: 'supplier' },
 		],
 		default: 'supplier',
@@ -502,5 +506,50 @@ export const properties: INodeProperties[] = [
 				description: 'Comma-separated receipt identifiers (up to 50)',
 			},
 		],
+	},
+	// ------------------------------------------------------- public RFC lookup
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: rfcLookup },
+		options: [
+			{
+				name: 'Look Up',
+				value: 'lookUp',
+				action: 'Look up public sources by RFC',
+				description:
+					'Checks SAT 69-B, SAT art. 69 and the STPS REPSE registry. Costs 1 credit per RFC with at least one source consulted; invalid RFCs are free. Works with the free key from vigialegal.mx/mcp. Not a tax opinion.',
+			},
+		],
+		default: 'lookUp',
+	},
+	{
+		displayName: 'RFCs',
+		name: 'rfcs',
+		type: 'string',
+		required: true,
+		displayOptions: { show: rfcLookup },
+		default: '',
+		placeholder: 'AAA010101AAA, BBB020202BBB',
+		description:
+			'Up to 10 RFCs of 12 or 13 characters, separated by commas or new lines. They are trimmed and uppercased.',
+	},
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: calendar },
+		options: [
+			{
+				name: 'Get ICSOE/SISUB Window',
+				value: 'getWindow',
+				action: 'Get the ICSOE SISUB filing window',
+				description: 'Current four-month filing window for ICSOE and SISUB. Free.',
+			},
+		],
+		default: 'getWindow',
 	},
 ];
