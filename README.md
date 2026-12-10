@@ -56,7 +56,7 @@ Press **Test** in the credential. n8n calls `GET /api/v1/llave`; a green result 
 
 Notes:
 
-- **Idempotency.** Create and Upload send an `Idempotency-Key` header. n8n generates a UUID for each call. Set your own in Options to make a retry safe: the same key returns the first result and does not write twice.
+- **Idempotency.** Create and Upload send an `Idempotency-Key` header. The node derives it from the request (a SHA-256 of the operation, the RFC and the body, plus the file content for uploads), so a retry of the same request repeats the key and does not write twice. Set your own in Options to override it.
 - **Upload.** Pick the input field that holds the binary file. Files up to 4 MB go in one call. A larger file stops with a clear error: use the two-step flow of the API (`POST /documents/subidas`, send the file, then `POST /documents` with the returned `archivo_url`), up to 25 MB, with the HTTP Request node. The API answers `202` with the document in `processing`; read it again later with List for Supplier.
 - **Payment decisions.** The answer is `approved`, `hold` or `rejected`, with typed `reasons`. Route on `verdict`.
 - **Errors.** A failed call shows the message and code Vigía Legal sent, plus the `request_id` to quote to support. With **Continue On Fail**, the message goes to the item as `error`.
@@ -69,11 +69,21 @@ Notes:
 - A supplier's `actualizado_en` moves when its data or status changes, when its traffic light is recalculated, or when one of its documents changes.
 - The trigger asks with `actualizado_desde` (inclusive), follows `siguiente_cursor` while `hay_mas` is true, and reads up to 200 rows per page.
 - It keeps the highest `actualizado_en` it saw in the workflow static data. Because the filter is inclusive, the next poll returns the same row again: the trigger drops it. A row is identified by `rfc` plus `actualizado_en`, so a supplier that changes again is emitted again.
-- **First activation does not flood.** The first poll of an active workflow sets the watermark to the current time and emits nothing; only later changes arrive. In test mode (**Fetch Test Event**) it returns the most recently changed supplier, so you can map fields.
+- **First activation does not flood.** The first poll of an active workflow sets the watermark to the clock of the host running n8n (now) and emits nothing; only later changes arrive. In test mode (**Fetch Test Event**) it returns the most recently changed supplier, so you can map fields. If that host clock is ahead of or behind the API, changes made inside the skew window around the first activation may be missed.
 - One poll reads at most 25 pages (5,000 rows). If more changed, the rest arrives on the next poll.
 - Optional filters: **Status** and **Traffic Light**.
 
 What it does not see: a supplier's `estado` can change without moving `actualizado_en` (a document expiring before its expiry is recorded, a cut-off day, a change in what is required). The SAT lists and the STPS registry do not move it either. For those, read the supplier with Get Status, or use the `provider.status_changed` webhook of the API.
+
+## Not covered in v1
+
+These endpoints have no operation yet. Use the HTTP Request node with the same credential:
+
+- `POST /api/v1/providers/lotes` (batch create).
+- `GET /api/v1/documents/{id}` (read one document).
+- `GET /api/v1/documents/{id}/archivo` (download a document file).
+- The two-step upload through `/api/v1/providers/{rfc}/documents/subidas` (files from 4 MB to 25 MB).
+- A trigger for documents (the trigger covers suppliers only).
 
 ## Limits
 

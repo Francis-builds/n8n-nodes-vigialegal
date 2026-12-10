@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { IExecuteFunctions } from 'n8n-workflow';
 import { VigiaLegalApi } from '../credentials/VigiaLegalApi.credentials';
-import { DIRECT_UPLOAD_LIMIT_BYTES, newIdempotencyKey, runOperation } from '../nodes/VigiaLegal/operations';
+import { DIRECT_UPLOAD_LIMIT_BYTES, canonicalJson, deriveIdempotencyKey, runOperation } from '../nodes/VigiaLegal/operations';
 import { fakeContext, ok } from './helpers';
 
 const make = (resource: string, operation: string, params: object, responses = [ok({})], extra: object = {}) =>
 	fakeContext({ params: { resource, operation, ...params }, responses, ...extra });
 const go = (ctx: ReturnType<typeof fakeContext>) => runOperation(ctx as unknown as IExecuteFunctions, 0);
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const KEY = /^n8n-[0-9a-f]{64}$/;
 
 describe('credential', () => {
 	it('defaults the URL, hides the key, sends Bearer and tests GET /api/v1/llave', () => {
@@ -43,7 +43,7 @@ describe('supplier', () => {
 			codigo_erp: 'P-1',
 			vigencia_repse: '2027-01-31',
 		});
-		expect((options.headers as Record<string, string>)['Idempotency-Key']).toMatch(UUID);
+		expect((options.headers as Record<string, string>)['Idempotency-Key']).toMatch(KEY);
 		expect(out[0].json).toEqual({ rfc: 'AAA010101AAA' });
 	});
 
@@ -119,7 +119,7 @@ describe('document', () => {
 		expect(form.get('reemplazar')).toBe('true');
 		expect(form.get('parte')).toBe('1');
 		expect(form.has('contrato')).toBe(false);
-		expect((options.headers as Record<string, string>)['Idempotency-Key']).toMatch(UUID);
+		expect((options.headers as Record<string, string>)['Idempotency-Key']).toMatch(KEY);
 		expect(out[0].json).toEqual({ id: 'd1', estado: 'processing' });
 	});
 
@@ -188,9 +188,36 @@ describe('payment decision', () => {
 });
 
 describe('helpers', () => {
-	it('newIdempotencyKey makes distinct v4 UUIDs', () => {
-		const a = newIdempotencyKey();
-		expect(a).toMatch(UUID);
-		expect(newIdempotencyKey()).not.toBe(a);
+	it('canonicalJson ignores key order at every level', () => {
+		expect(canonicalJson({ b: 1, a: { d: 2, c: [1, { z: 1, y: 2 }] } })).toBe(
+			canonicalJson({ a: { c: [1, { y: 2, z: 1 }], d: 2 }, b: 1 }),
+		);
+	});
+
+	it('deriveIdempotencyKey is stable and changes with any input', () => {
+		const base = deriveIdempotencyKey('op', 'AAA010101AAA', { a: 1, b: 2 });
+		expect(deriveIdempotencyKey('op', 'AAA010101AAA', { b: 2, a: 1 })).toBe(base);
+		expect(deriveIdempotencyKey('op2', 'AAA010101AAA', { a: 1, b: 2 })).not.toBe(base);
+		expect(deriveIdempotencyKey('op', 'BBB010101BBB', { a: 1, b: 2 })).not.toBe(base);
+		expect(deriveIdempotencyKey('op', 'AAA010101AAA', { a: 1, b: 3 })).not.toBe(base);
+		const withFile = deriveIdempotencyKey('op', 'AAA010101AAA', {}, Buffer.from('x'));
+		expect(deriveIdempotencyKey('op', 'AAA010101AAA', {}, Buffer.from('x'))).toBe(withFile);
+		expect(deriveIdempotencyKey('op', 'AAA010101AAA', {}, Buffer.from('y'))).not.toBe(withFile);
+	});
+
+	it('a retried create and a retried upload repeat the same key; different content changes it', async () => {
+		const keyOf = async (op: 'create' | 'upload', content = '%PDF-1.4') => {
+			const ctx =
+				op === 'create'
+					? make('supplier', 'create', { rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@x.mx' }, [ok({}, 201)])
+					: make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', additionalFields: { tipo: '03' } }, [ok({}, 202)], {
+							binary: { buffer: Buffer.from(content), fileName: 'a.pdf' },
+						});
+			await go(ctx);
+			return (ctx.calls[0].options.headers as Record<string, string>)['Idempotency-Key'];
+		};
+		expect(await keyOf('create')).toBe(await keyOf('create'));
+		expect(await keyOf('upload')).toBe(await keyOf('upload'));
+		expect(await keyOf('upload')).not.toBe(await keyOf('upload', '%PDF-1.7'));
 	});
 });

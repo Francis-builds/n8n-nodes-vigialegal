@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { IDataObject, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { fetchAll } from './pagination';
@@ -9,18 +10,47 @@ export const DIRECT_UPLOAD_LIMIT_BYTES = 4 * 1024 * 1024;
 type Ctx = IExecuteFunctions;
 type Result = IDataObject | IDataObject[];
 
-/** UUID v4 without Node built-ins (n8n Cloud forbids them in verified nodes). */
-export function newIdempotencyKey(): string {
-	return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-		const r = Math.floor(Math.random() * 16);
-		return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-	});
+/** JSON with object keys sorted at every level, so equal bodies serialize equally. */
+export function canonicalJson(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+	if (value !== null && typeof value === 'object') {
+		const entries = Object.entries(value as Record<string, unknown>)
+			.filter(([, v]) => v !== undefined)
+			.sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+			.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`);
+		return `{${entries.join(',')}}`;
+	}
+	return JSON.stringify(value) ?? 'null';
 }
 
-function idempotencyHeader(ctx: Ctx, i: number): Record<string, string> {
+/**
+ * Deterministic key: sha256 of operation + RFC + canonical body (+ file content for
+ * uploads). A retry of the same request repeats the key, so the API returns the
+ * first result instead of writing twice.
+ */
+export function deriveIdempotencyKey(
+	operation: string,
+	rfc: string,
+	body: IDataObject,
+	content?: Uint8Array,
+): string {
+	const hash = createHash('sha256');
+	hash.update(`${operation}\0${rfc}\0${canonicalJson(body)}`);
+	if (content) {
+		hash.update('\0');
+		hash.update(createHash('sha256').update(content).digest('hex'));
+	}
+	return `n8n-${hash.digest('hex')}`;
+}
+
+function idempotencyHeader(
+	ctx: Ctx,
+	i: number,
+	derive: () => string,
+): Record<string, string> {
 	const options = ctx.getNodeParameter('options', i, {}) as IDataObject;
 	const given = String(options.idempotencyKey ?? '').trim();
-	return { 'Idempotency-Key': given || newIdempotencyKey() };
+	return { 'Idempotency-Key': given || derive() };
 }
 
 /** Keeps only the fields the user filled in. */
@@ -75,7 +105,9 @@ async function supplierCreate(ctx: Ctx, i: number): Promise<Result> {
 		method: 'POST',
 		path: '/api/v1/providers',
 		body,
-		headers: idempotencyHeader(ctx, i),
+		headers: idempotencyHeader(ctx, i, () =>
+			deriveIdempotencyKey('supplier.create', String(body.rfc), body),
+		),
 	})) as IDataObject;
 }
 
@@ -129,7 +161,14 @@ async function documentUpload(ctx: Ctx, i: number): Promise<Result> {
 		method: 'POST',
 		path: `/api/v1/providers/${rfcPath(rfc)}/documents`,
 		body: form,
-		headers: idempotencyHeader(ctx, i),
+		headers: idempotencyHeader(ctx, i, () =>
+			deriveIdempotencyKey(
+				'document.upload',
+				rfc.trim().toUpperCase(),
+				{ ...fields, fileName: binary.fileName ?? 'documento' },
+				buffer,
+			),
+		),
 	})) as IDataObject;
 }
 

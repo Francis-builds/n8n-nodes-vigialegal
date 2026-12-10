@@ -31,7 +31,7 @@ const idempotencyKey = (displayName = 'Idempotency Key'): INodeProperties => ({
 	type: 'string',
 	default: '',
 	description:
-		'Unique value per operation. Leave empty to generate a UUID. Set it yourself to make a retry safe: repeating the same key returns the first result instead of writing twice.',
+		'Leave empty to derive it from the request, so a retry of the same request does not write twice. Set it yourself to override.',
 });
 
 export const properties: INodeProperties[] = [
