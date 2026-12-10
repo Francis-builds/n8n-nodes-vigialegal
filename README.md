@@ -39,7 +39,7 @@ The REPSE and payment scopes belong to the owner of the installation: a key from
 
 ### Free key (public RFC lookup)
 
-A free key from <https://www.vigialegal.mx/mcp> works with the **Public RFC Lookup** and **Filing Calendar** operations, and it passes the credential test. Supplier, Document and Payment Decision operations need a key issued by the account administrator (above). Customer keys also work for the public operations if the account has credits. These two resources always call `https://www.vigialegal.mx/api/...`, whatever the Instance URL says.
+A free key from <https://www.vigialegal.mx/mcp> works with the **Public RFC Lookup** and **Filing Calendar** operations, and it passes the credential test. Supplier, Document and Payment Decision operations need a key issued by the account administrator (above). Customer keys also work for the public operations if the account has credits. These two resources always call `https://www.vigialegal.mx/api/...`, whatever the Instance URL says. Docs: <https://www.vigialegal.mx/en/developers/public-lookup>.
 
 ### Test a key
 
