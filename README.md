@@ -39,7 +39,7 @@ The REPSE and payment scopes belong to the owner of the installation: a key from
 
 ### Free key (public RFC lookup)
 
-A free key from <https://www.vigialegal.mx/mcp> works with the **Public RFC Lookup** and **Filing Calendar** operations, and it passes the credential test. Supplier, Document and Payment Decision operations need a key issued by the account administrator (above). Customer keys also work for the public operations if the account has credits. These two resources always call `https://www.vigialegal.mx/mcp`, whatever the Instance URL says.
+A free key from <https://www.vigialegal.mx/mcp> works with the **Public RFC Lookup** and **Filing Calendar** operations, and it passes the credential test. Supplier, Document and Payment Decision operations need a key issued by the account administrator (above). Customer keys also work for the public operations if the account has credits. These two resources always call `https://www.vigialegal.mx/api/...`, whatever the Instance URL says.
 
 ### Test a key
 
@@ -57,16 +57,16 @@ Press **Test** in the credential. n8n calls `GET /api/v1/llave`; a green result 
 | Document | List for Supplier | `GET /api/v1/providers/{rfc}/documents` | `repse:leer` |
 | Payment Decision | Check Invoice | `POST /api/v1/decisions/invoice` | `pagos:decidir` |
 | Payment Decision | Check Purchase Order | `POST /api/v1/decisions/po` | `pagos:decidir` |
-| Public RFC Lookup | Look Up | `consultar_rfcs` on `https://www.vigialegal.mx/mcp` | free key or credits |
-| Filing Calendar | Get ICSOE/SISUB Window | `fechas_icsoe_sisub` on `https://www.vigialegal.mx/mcp` | none |
+| Public RFC Lookup | Look Up | `POST https://www.vigialegal.mx/api/rfcs` | free key or credits |
+| Filing Calendar | Get ICSOE/SISUB Window | `GET https://www.vigialegal.mx/api/fechas-icsoe-sisub` | none |
 
 Notes:
 
 - **Idempotency.** Create and Upload send an `Idempotency-Key` header. The node derives it from the request (a SHA-256 of the operation, the RFC and the body, plus the file content for uploads), so a retry of the same request repeats the key and does not write twice. Set your own in Options to override it.
 - **Upload.** Pick the input field that holds the binary file. Files up to 4 MB go in one call. A larger file stops with a clear error: use the two-step flow of the API (`POST /documents/subidas`, send the file, then `POST /documents` with the returned `archivo_url`), up to 25 MB, with the HTTP Request node. The API answers `202` with the document in `processing`; read it again later with List for Supplier.
 - **Payment decisions.** The answer is `approved`, `hold` or `rejected`, with typed `reasons`. Route on `verdict`.
-- **Public RFC Lookup → Look Up.** Enter up to 10 RFCs (12 or 13 characters), separated by commas or new lines; more than 10 stops before any call. It checks SAT 69-B, SAT art. 69 and the STPS REPSE registry, and costs 1 credit per RFC with at least one source consulted; invalid RFCs are free. It returns one item per RFC: `rfc`, `valid`, `personType`, `legalName`, `semaphore` (`rojo`, `ambar`, `verde`, `gris`), `lookup` (`completa`, `incompleta`, `ninguna`), `sources` (per source: state, color, detail, version, url), `notice` and `credits` (`charged`, `remaining`, `nextExpiry`). It helps control risk; it is not a tax opinion.
-- **Filing Calendar → Get ICSOE/SISUB Window.** No inputs. Returns one item with `quarter`, `year`, `filingYear`, `start`, `end` and `asOf`.
+- **Public RFC Lookup → Look Up.** Enter up to 10 RFCs (12 or 13 characters), separated by commas or new lines; more than 10 stops before any call. It checks SAT 69-B, SAT art. 69 and the STPS REPSE registry, and costs 1 credit per RFC with at least one source consulted; invalid RFCs are free. It returns one item per RFC: `rfc`, `valid`, `personType`, `legalName`, `semaphore` (`rojo`, `ambar`, `verde`, `gris`), `lookup` (`completa`, `incompleta`, `ninguna`), `sources` (per source: state, color, detail, version, url), `notice` and `credits` (`charged`, `remaining`, `nextExpiry`). It helps control risk; it is not a tax opinion. To check your whole vendor list at once, use the free vendor list diagnostic: https://app.vigialegal.mx/en/diagnostico
+- **Filing Calendar → Get ICSOE/SISUB Window.** No inputs. Returns one item with `quarter`, `year`, `filingYear`, `start`, `end`, `endNonBusinessDay` and `asOf`.
 - **Errors.** A failed call shows the message and code Vigía Legal sent, plus the `request_id` to quote to support. With **Continue On Fail**, the message goes to the item as `error`.
 - **Dates.** Filters send ISO 8601 with time zone, as the API requires.
 

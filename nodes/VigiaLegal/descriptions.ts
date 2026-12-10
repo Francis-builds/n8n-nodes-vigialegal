@@ -520,7 +520,7 @@ export const properties: INodeProperties[] = [
 				value: 'lookUp',
 				action: 'Look up public sources by RFC',
 				description:
-					'Checks SAT 69-B, SAT art. 69 and the STPS REPSE registry. Costs 1 credit per RFC with at least one source consulted; invalid RFCs are free. Works with the free key from vigialegal.mx/mcp. Not a tax opinion.',
+					'Checks SAT 69-B, SAT art. 69 and the STPS REPSE registry. Costs 1 credit per RFC with at least one source consulted; invalid RFCs are free. Works with the free key from vigialegal.mx/mcp. Not a tax opinion. To check your whole vendor list at once, use the free vendor list diagnostic: https://app.vigialegal.mx/en/diagnostico',
 			},
 		],
 		default: 'lookUp',

@@ -47,6 +47,12 @@ export function fakeContext(opts: {
 				if (!next) throw new Error(`Unexpected HTTP call: ${options.method} ${options.url}`);
 				return { statusCode: next.statusCode, body: next.body, headers: {} };
 			}),
+			httpRequest: vi.fn(async (options: IHttpRequestOptions) => {
+				calls.push({ credential: '', options });
+				const next = queue.shift();
+				if (!next) throw new Error(`Unexpected HTTP call: ${options.method} ${options.url}`);
+				return { statusCode: next.statusCode, body: next.body, headers: {} };
+			}),
 			assertBinaryData: () => ({
 				fileName: opts.binary?.fileName ?? 'doc.pdf',
 				mimeType: opts.binary?.mimeType ?? 'application/pdf',
