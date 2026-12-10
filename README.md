@@ -1,0 +1,105 @@
+# n8n-nodes-vigialegal
+
+[n8n](https://n8n.io/) community nodes for the [Vigía Legal](https://www.vigialegal.mx/en) API, via API. Vigía Legal controls REPSE supplier compliance in Mexico: supplier records, the REPSE document file, and a payment check before you pay an invoice or issue a purchase order.
+
+The package has two nodes:
+
+- **Vigía Legal Trigger** starts a workflow when a supplier changes.
+- **Vigía Legal** creates suppliers, reads their status, uploads and lists documents, and asks for a payment decision.
+
+It has no runtime dependencies. Reference and keys: <https://www.vigialegal.mx/en/developers>.
+
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Trigger: how polling works](#trigger-how-polling-works) · [Limits](#limits) · [Development](#development)
+
+## Installation
+
+Follow the [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) and install `n8n-nodes-vigialegal`.
+
+## Credentials
+
+Create a **Vigía Legal API** credential with:
+
+| Field | Value |
+| --- | --- |
+| Instance URL | `https://app.vigialegal.mx`. Use your own URL if your company has its own domain or a sandbox. A trailing slash is ignored. |
+| API Key | The key you copy when it is created. It is sent as `Authorization: Bearer <key>`. |
+
+### Get a key
+
+An administrator with two-step verification creates it in Vigía Legal under Settings → API keys, and confirms the issue with their code. The key is shown once; keep it in n8n credentials, never in a workflow or a repository. A key lasts up to 24 months and carries scopes. Edit them in the same screen:
+
+| Scope | Needed for |
+| --- | --- |
+| `repse:leer` | Trigger, Supplier → Get Status / List, Document → List Types / List for Supplier |
+| `proveedores:escribir` | Supplier → Create |
+| `documentos:escribir` | Document → Upload |
+| `pagos:decidir` | Payment Decision |
+
+The REPSE and payment scopes belong to the owner of the installation: a key from another company receives `cliente_sin_acceso`.
+
+### Test a key
+
+Press **Test** in the credential. n8n calls `GET /api/v1/llave`; a green result means the URL and the key work. The response also lists the key's scopes and expiry. If the test fails, the message is the one Vigía Legal returned (for example `llave_vencida` or `ip_no_permitida`).
+
+## Operations
+
+| Resource | Operation | API call | Scope |
+| --- | --- | --- | --- |
+| Supplier | Create | `POST /api/v1/providers` (with `Idempotency-Key`) | `proveedores:escribir` |
+| Supplier | Get Status | `GET /api/v1/providers/{rfc}/status` | `repse:leer` |
+| Supplier | List | `GET /api/v1/providers` (filters; return all or a limit) | `repse:leer` |
+| Document | Upload | `POST /api/v1/providers/{rfc}/documents` (multipart, with `Idempotency-Key`) | `documentos:escribir` |
+| Document | List Types | `GET /api/v1/document-types` (one item per type) | `repse:leer` |
+| Document | List for Supplier | `GET /api/v1/providers/{rfc}/documents` | `repse:leer` |
+| Payment Decision | Check Invoice | `POST /api/v1/decisions/invoice` | `pagos:decidir` |
+| Payment Decision | Check Purchase Order | `POST /api/v1/decisions/po` | `pagos:decidir` |
+
+Notes:
+
+- **Idempotency.** Create and Upload send an `Idempotency-Key` header. n8n generates a UUID for each call. Set your own in Options to make a retry safe: the same key returns the first result and does not write twice.
+- **Upload.** Pick the input field that holds the binary file. Files up to 4 MB go in one call. A larger file stops with a clear error: use the two-step flow of the API (`POST /documents/subidas`, send the file, then `POST /documents` with the returned `archivo_url`), up to 25 MB, with the HTTP Request node. The API answers `202` with the document in `processing`; read it again later with List for Supplier.
+- **Payment decisions.** The answer is `approved`, `hold` or `rejected`, with typed `reasons`. Route on `verdict`.
+- **Errors.** A failed call shows the message and code Vigía Legal sent, plus the `request_id` to quote to support. With **Continue On Fail**, the message goes to the item as `error`.
+- **Dates.** Filters send ISO 8601 with time zone, as the API requires.
+
+## Trigger: how polling works
+
+**Supplier changed** polls `GET /api/v1/providers` ordered by `actualizado_en` and emits one item per supplier row.
+
+- A supplier's `actualizado_en` moves when its data or status changes, when its traffic light is recalculated, or when one of its documents changes.
+- The trigger asks with `actualizado_desde` (inclusive), follows `siguiente_cursor` while `hay_mas` is true, and reads up to 200 rows per page.
+- It keeps the highest `actualizado_en` it saw in the workflow static data. Because the filter is inclusive, the next poll returns the same row again: the trigger drops it. A row is identified by `rfc` plus `actualizado_en`, so a supplier that changes again is emitted again.
+- **First activation does not flood.** The first poll of an active workflow sets the watermark to the current time and emits nothing; only later changes arrive. In test mode (**Fetch Test Event**) it returns the most recently changed supplier, so you can map fields.
+- One poll reads at most 25 pages (5,000 rows). If more changed, the rest arrives on the next poll.
+- Optional filters: **Status** and **Traffic Light**.
+
+What it does not see: a supplier's `estado` can change without moving `actualizado_en` (a document expiring before its expiry is recorded, a cut-off day, a change in what is required). The SAT lists and the STPS registry do not move it either. For those, read the supplier with Get Status, or use the `provider.status_changed` webhook of the API.
+
+## Limits
+
+- Reads count against the general limit of 600 calls per minute per key. Polling does not use the stricter write limit (60 per minute per key and 1,000 per day per company) that applies to Create and Upload.
+- A `429` response carries `retry-after`.
+
+## Development
+
+```bash
+npm install
+npm run lint     # the n8n verification rules
+npm run build
+npm test         # unit tests with mocked HTTP
+```
+
+Publishing is done by the GitHub Actions workflow on a version tag, with npm provenance (`npm run release`).
+
+## Compatibility
+
+Built with `@n8n/node-cli` and `n8nNodesApiVersion` 1.
+
+## Resources
+
+- [Vigía Legal for developers](https://www.vigialegal.mx/en/developers)
+- [n8n community nodes](https://docs.n8n.io/integrations/#community-nodes)
+
+## Version history
+
+See [CHANGELOG.md](CHANGELOG.md).

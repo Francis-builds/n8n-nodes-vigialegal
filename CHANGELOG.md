@@ -1,0 +1,7 @@
+# Changelog
+
+## 0.1.0
+
+- Credential Vigía Legal API (instance URL and API key, tested against `GET /api/v1/llave`).
+- Vigía Legal Trigger: Supplier changed, by polling `GET /api/v1/providers`.
+- Vigía Legal node: Supplier (create, get status, list), Document (upload, list types, list for supplier) and Payment Decision (check invoice, check purchase order).

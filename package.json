@@ -1,0 +1,61 @@
+{
+  "name": "n8n-nodes-vigialegal",
+  "version": "0.1.0",
+  "description": "n8n community nodes for the Vigía Legal API: supplier changes trigger, suppliers, REPSE documents and payment checks.",
+  "license": "MIT",
+  "homepage": "https://www.vigialegal.mx/en/developers",
+  "keywords": [
+    "n8n-community-node-package",
+    "vigialegal",
+    "repse",
+    "suppliers",
+    "compliance"
+  ],
+  "author": {
+    "name": "Vigía Legal",
+    "email": "contacto@vigialegal.mx",
+    "url": "https://www.vigialegal.mx"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Francis-builds/n8n-nodes-vigialegal.git"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "test": "vitest run"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/VigiaLegalApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/VigiaLegal/VigiaLegal.node.js",
+      "dist/nodes/VigiaLegalTrigger/VigiaLegalTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2",
+    "vitest": "^3.2.7"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "bugs": {
+    "url": "https://github.com/Francis-builds/n8n-nodes-vigialegal/issues"
+  }
+}
