@@ -20,6 +20,8 @@ export function fakeContext(opts: {
 	params?: IDataObject;
 	mode?: 'manual' | 'trigger';
 	url?: string;
+	poll?: boolean;
+	authentication?: 'apiKey' | 'oAuth2';
 	staticData?: IDataObject;
 	binary?: { buffer: Buffer; fileName?: string; mimeType?: string };
 }) {
@@ -35,11 +37,14 @@ export function fakeContext(opts: {
 		})),
 		getNode: () => ({ name: 'Vigía Legal', type: 'vigiaLegal', typeVersion: 1, id: 'n', position: [0, 0], parameters: {} }),
 		getMode: () => opts.mode ?? 'trigger',
-		getInputData: () => [{ json: {} }],
+		...(opts.poll ? {} : { getInputData: () => [{ json: {} }] }),
 		continueOnFail: () => false,
 		getWorkflowStaticData: () => opts.staticData ?? {},
-		getNodeParameter: (name: string, _i?: unknown, fallback?: unknown) =>
-			name in params ? params[name] : fallback,
+		getNodeParameter: (name: string, a?: unknown, b?: unknown) => {
+			if (name === 'authentication') return opts.authentication ?? 'apiKey';
+			const fallback = opts.poll ? a : b;
+			return name in params ? params[name] : fallback;
+		},
 		helpers: {
 			httpRequestWithAuthentication: vi.fn(async (credential: string, options: IHttpRequestOptions) => {
 				calls.push({ credential, options });

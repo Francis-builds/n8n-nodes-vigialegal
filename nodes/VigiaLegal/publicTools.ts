@@ -1,6 +1,6 @@
 import type { IDataObject, IExecuteFunctions, JsonObject } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
-import { CREDENTIAL_NAME } from './transport';
+import { CREDENTIAL_NAME, authenticationMode } from './transport';
 
 /** Fixed public endpoints. Never derived from the credential's base URL. */
 export const RFCS_URL = 'https://www.vigialegal.mx/api/rfcs';
@@ -9,6 +9,20 @@ export const FREE_KEY_URL = 'https://www.vigialegal.mx/mcp';
 export const MAX_RFCS = 10;
 
 type Ctx = IExecuteFunctions;
+
+/** These operations use the free key of vigialegal.mx/mcp, which OAuth does not have. */
+export function requireApiKeyCredential(ctx: Ctx, i: number): void {
+	if (authenticationMode(ctx) === 'oAuth2') {
+		throw new NodeOperationError(
+			ctx.getNode(),
+			'This operation uses the free key from vigialegal.mx/mcp: choose the Vigía Legal API credential',
+			{
+				itemIndex: i,
+				description: `In Authentication choose "API Key". Get a free key at ${FREE_KEY_URL}`,
+			},
+		);
+	}
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -94,6 +108,7 @@ async function postRfcs(ctx: Ctx, rfcs: string[]): Promise<IDataObject> {
 }
 
 export async function rfcLookup(ctx: Ctx, i: number): Promise<IDataObject[]> {
+	requireApiKeyCredential(ctx, i);
 	const rfcs = parseRfcs(ctx.getNodeParameter('rfcs', i) as string);
 	validateRfcs(ctx, i, rfcs);
 
@@ -127,7 +142,8 @@ export async function rfcLookup(ctx: Ctx, i: number): Promise<IDataObject[]> {
 	});
 }
 
-export async function filingCalendar(ctx: Ctx): Promise<IDataObject> {
+export async function filingCalendar(ctx: Ctx, i = 0): Promise<IDataObject> {
+	requireApiKeyCredential(ctx, i);
 	const response = (await ctx.helpers.httpRequest({
 		method: 'GET',
 		url: CALENDAR_URL,

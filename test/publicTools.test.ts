@@ -102,3 +102,27 @@ describe('filingCalendar', () => {
 		await expect(go(ctx)).rejects.toThrow('Vigía Legal: down');
 	});
 });
+
+describe('public operations with OAuth2', () => {
+	const msg = /choose the Vigía Legal API credential/;
+
+	it('Public RFC Lookup refuses OAuth2 without calling HTTP', async () => {
+		const ctx = fakeContext({
+			params: { resource: 'rfcLookup', operation: 'lookUp', rfcs: 'AAA010101AAA' },
+			responses: [],
+			authentication: 'oAuth2',
+		});
+		await expect(runOperation(ctx as unknown as IExecuteFunctions, 0)).rejects.toThrow(msg);
+		expect(ctx.calls).toHaveLength(0);
+	});
+
+	it('Filing Calendar refuses OAuth2 without calling HTTP', async () => {
+		const ctx = fakeContext({
+			params: { resource: 'filingCalendar', operation: 'getWindow' },
+			responses: [],
+			authentication: 'oAuth2',
+		});
+		await expect(runOperation(ctx as unknown as IExecuteFunctions, 0)).rejects.toThrow(msg);
+		expect(ctx.calls).toHaveLength(0);
+	});
+});

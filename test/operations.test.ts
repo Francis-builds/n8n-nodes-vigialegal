@@ -8,6 +8,27 @@ const make = (resource: string, operation: string, params: object, responses = [
 	fakeContext({ params: { resource, operation, ...params }, responses, ...extra });
 const go = (ctx: ReturnType<typeof fakeContext>) => runOperation(ctx as unknown as IExecuteFunctions, 0);
 
+const SUPPLIERS = { proveedores: [], siguiente_cursor: null, hay_mas: false };
+
+describe('authentication choice', () => {
+	it('oAuth2 calls httpRequestWithAuthentication with vigiaLegalOAuth2Api and reads the URL from it', async () => {
+		const ctx = make('supplier', 'list', { returnAll: false, limit: 1 }, [ok(SUPPLIERS)], { authentication: 'oAuth2', url: 'https://sandbox.example.mx/' });
+		await go(ctx);
+		expect(ctx.calls[0].credential).toBe('vigiaLegalOAuth2Api');
+		expect(String(ctx.calls[0].options.url)).toMatch(/^https:\/\/sandbox\.example\.mx\/api\/v1\/providers/);
+		expect(ctx.getCredentials).toHaveBeenCalledWith('vigiaLegalOAuth2Api');
+	});
+
+	it('apiKey (and no choice at all) keeps using vigiaLegalApi', async () => {
+		for (const extra of [{ authentication: 'apiKey' as const }, {}]) {
+			const ctx = make('supplier', 'list', { returnAll: false, limit: 1 }, [ok(SUPPLIERS)], extra);
+			await go(ctx);
+			expect(ctx.calls[0].credential).toBe('vigiaLegalApi');
+			expect(ctx.getCredentials).toHaveBeenCalledWith('vigiaLegalApi');
+		}
+	});
+});
+
 const KEY = /^n8n-[0-9a-f]{64}$/;
 
 describe('credential', () => {

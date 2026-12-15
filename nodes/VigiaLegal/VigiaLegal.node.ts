@@ -28,6 +28,12 @@ export class VigiaLegal implements INodeType {
 			{
 				name: 'vigiaLegalApi',
 				required: true,
+				displayOptions: { show: { authentication: ['apiKey'] } },
+			},
+			{
+				name: 'vigiaLegalOAuth2Api',
+				required: true,
+				displayOptions: { show: { authentication: ['oAuth2'] } },
 			},
 		],
 		properties,

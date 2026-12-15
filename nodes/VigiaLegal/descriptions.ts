@@ -36,7 +36,21 @@ const idempotencyKey = (displayName = 'Idempotency Key'): INodeProperties => ({
 		'Leave empty to derive it from the request, so a retry of the same request does not write twice. Set it yourself to override.',
 });
 
+export const authenticationProperty: INodeProperties = {
+	displayName: 'Authentication',
+	name: 'authentication',
+	type: 'options',
+	options: [
+		{ name: 'API Key', value: 'apiKey' },
+		{ name: 'OAuth2', value: 'oAuth2' },
+	],
+	default: 'apiKey',
+	description:
+		'OAuth2 signs in with your Vigía Legal account (no key). Public RFC Lookup and Filing Calendar need the API Key credential.',
+};
+
 export const properties: INodeProperties[] = [
+	authenticationProperty,
 	// ---------------------------------------------------------------- resource
 	{
 		displayName: 'Resource',

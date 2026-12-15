@@ -270,7 +270,7 @@ export async function runOperation(ctx: Ctx, i: number): Promise<INodeExecutionD
 			result = await rfcLookup(ctx, i);
 			break;
 		case 'filingCalendar.getWindow':
-			result = await filingCalendar(ctx);
+			result = await filingCalendar(ctx, i);
 			break;
 		default:
 			throw new NodeOperationError(ctx.getNode(), `Unknown operation: ${resource}.${operation}`, {
