@@ -9,6 +9,9 @@ import type {
 import { NodeApiError } from 'n8n-workflow';
 
 export const CREDENTIAL_NAME = 'vigiaLegalApi';
+export const PKCE_CREDENTIAL_NAME = 'vigiaLegalOAuth2Api';
+
+export type AuthenticationMode = 'apiKey' | 'oAuth2';
 
 export type VigiaContext = IExecuteFunctions | IPollFunctions;
 
@@ -24,6 +27,22 @@ interface FullResponse {
 	statusCode: number;
 	body: unknown;
 	headers?: Record<string, string | string[] | undefined>;
+}
+
+/**
+ * Which credential the node uses. Poll functions read `getNodeParameter(name, fallback)`;
+ * execute functions read `getNodeParameter(name, itemIndex, fallback)`.
+ */
+export function authenticationMode(ctx: VigiaContext): AuthenticationMode {
+	const value =
+		'getInputData' in ctx
+			? ctx.getNodeParameter('authentication', 0, 'apiKey')
+			: ctx.getNodeParameter('authentication', 'apiKey');
+	return value === 'oAuth2' ? 'oAuth2' : 'apiKey';
+}
+
+export function credentialNameFor(mode: AuthenticationMode): string {
+	return mode === 'oAuth2' ? PKCE_CREDENTIAL_NAME : CREDENTIAL_NAME;
 }
 
 /** Instance URL without trailing slashes. */
@@ -80,7 +99,9 @@ export function describeApiError(status: number, body: unknown): {
  * NodeApiError that carries the API's own message and code.
  */
 export async function vigiaRequest(ctx: VigiaContext, request: VigiaRequest): Promise<unknown> {
-	const credentials = await ctx.getCredentials(CREDENTIAL_NAME);
+	// The base URL comes from the chosen credential; n8n renews an OAuth2 token on a 401.
+	const credentialName = credentialNameFor(authenticationMode(ctx));
+	const credentials = await ctx.getCredentials(credentialName);
 	const baseUrl = normalizeBaseUrl(String(credentials.url ?? ''));
 
 	const options: IHttpRequestOptions = {
@@ -96,7 +117,7 @@ export async function vigiaRequest(ctx: VigiaContext, request: VigiaRequest): Pr
 
 	const response = (await ctx.helpers.httpRequestWithAuthentication.call(
 		ctx,
-		CREDENTIAL_NAME,
+		credentialName,
 		options,
 	)) as FullResponse;
 

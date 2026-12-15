@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-vigialegal",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "n8n community nodes for the Vigía Legal API: supplier changes trigger, suppliers, REPSE documents and payment checks.",
   "license": "MIT",
   "homepage": "https://www.vigialegal.mx/en/developers",
@@ -37,7 +37,8 @@
     "n8nNodesApiVersion": 1,
     "strict": true,
     "credentials": [
-      "dist/credentials/VigiaLegalApi.credentials.js"
+      "dist/credentials/VigiaLegalApi.credentials.js",
+      "dist/credentials/VigiaLegalOAuth2Api.credentials.js"
     ],
     "nodes": [
       "dist/nodes/VigiaLegal/VigiaLegal.node.js",

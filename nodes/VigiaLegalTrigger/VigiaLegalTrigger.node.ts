@@ -6,6 +6,7 @@ import type {
 	IPollFunctions,
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
+import { authenticationProperty } from '../VigiaLegal/descriptions';
 import { SUPPLIER_STATUS_OPTIONS, TRAFFIC_LIGHT_OPTIONS } from '../VigiaLegal/options';
 import type { PollFilters, PollState } from './polling';
 import { latestSupplier, pollSuppliers } from './polling';
@@ -29,9 +30,16 @@ export class VigiaLegalTrigger implements INodeType {
 			{
 				name: 'vigiaLegalApi',
 				required: true,
+				displayOptions: { show: { authentication: ['apiKey'] } },
+			},
+			{
+				name: 'vigiaLegalOAuth2Api',
+				required: true,
+				displayOptions: { show: { authentication: ['oAuth2'] } },
 			},
 		],
 		properties: [
+			authenticationProperty,
 			{
 				displayName: 'Event',
 				name: 'event',

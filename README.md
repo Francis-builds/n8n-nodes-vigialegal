@@ -17,6 +17,20 @@ Follow the [community nodes installation guide](https://docs.n8n.io/integrations
 
 ## Credentials
 
+There are two credentials. Pick one in the **Authentication** field of each node.
+
+### Option A: Vigía Legal OAuth2 API (no key)
+
+Sign in with your Vigía Legal account. Create a **Vigía Legal OAuth2 API** credential, type the **Instance URL** (default `https://app.vigialegal.mx`; use your own URL for a company domain or a sandbox) and press **Connect**. Approve the access in Vigía Legal. The token renews itself; you can revoke the connection in Vigía Legal under Integrations → Your connections.
+
+The credential is a public client (`client_id` `n8n`, PKCE, no secret). The access it requests is the union of the scopes in the table below.
+
+- **n8n Cloud:** works out of the box (the redirect URL of n8n Cloud is already accepted by Vigía Legal).
+- **Your own n8n (self-hosted):** Vigía Legal must accept your callback first. In Vigía Legal, under Settings → API and webhook, "n8n on your server", register `https://<your-n8n>/rest/oauth2-credential/callback` (for local tests: `http://localhost:5678/rest/oauth2-credential/callback`). Requires `settings:integraciones`.
+- **Public RFC Lookup and Filing Calendar** use the free key of vigialegal.mx/mcp, which OAuth does not have: with OAuth2 they stop with a clear error. Choose the API Key credential for them.
+
+### Option B: Vigía Legal API (API key)
+
 Create a **Vigía Legal API** credential with:
 
 | Field | Value |
@@ -121,3 +135,14 @@ Built with `@n8n/node-cli` and `n8nNodesApiVersion` 1.
 ## Version history
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## Manual steps pending for 0.2.0 (need the instance)
+
+Code, tests, lint and build are done. These cannot be verified without cpa-sandbox (migration 0215 and the server PRs deployed). Nothing is published.
+
+- [ ] `npm run dev` (local n8n), register `http://localhost:5678/rest/oauth2-credential/callback` in cpa-sandbox Settings, connect, run **Supplier > Get Status**, force the access token to expire and check the renewal.
+- [ ] **`clientSecret` (spec R7):** note whether the n8n form blocks the empty hidden `clientSecret` (in `oAuth2Api` it is required). If it does, the server accepts and ignores a `client_secret` of `n8n`: set that value as the credential default.
+- [ ] Repeat on an n8n Cloud workspace and **write down the real redirect URL** (spec R2); if it differs from the pattern the server accepts, fix it in `preregistrados.ts`.
+- [ ] If the package goes through n8n Cloud verification, check that an own OAuth2 credential is allowed (not verified yet).
+- [ ] Publish with npm OIDC only after the checks above (Fran).
+

@@ -13,8 +13,14 @@ import { fakeContext, ok, page, supplier } from './helpers';
 const asCtx = (c: ReturnType<typeof fakeContext>) => c as unknown as Parameters<typeof pollSuppliers>[0];
 
 describe('pollSuppliers', () => {
+	it('uses the OAuth2 credential when the trigger is set to OAuth2', async () => {
+		const ctx = fakeContext({ poll: true, authentication: 'oAuth2', responses: [ok(page([]))] });
+		await pollSuppliers(asCtx(ctx), { watermark: '2026-12-09T12:00:00.000Z', seenAtWatermark: [] }, {});
+		expect(ctx.calls[0].credential).toBe('vigiaLegalOAuth2Api');
+	});
+
 	it('first real poll sets the watermark to now and emits nothing', async () => {
-		const ctx = fakeContext({});
+		const ctx = fakeContext({ poll: true });
 		const state: PollState = {};
 		const rows = await pollSuppliers(asCtx(ctx), state, {}, new Date('2026-12-09T12:00:00Z'));
 		expect(rows).toEqual([]);
@@ -23,7 +29,7 @@ describe('pollSuppliers', () => {
 	});
 
 	it('asks from the watermark, inclusive, with limit 200 and the filters', async () => {
-		const ctx = fakeContext({ responses: [ok(page([]))] });
+		const ctx = fakeContext({ poll: true, responses: [ok(page([]))] });
 		await pollSuppliers(
 			asCtx(ctx),
 			{ watermark: '2026-12-09T12:00:00.000Z', seenAtWatermark: [] },
@@ -43,6 +49,7 @@ describe('pollSuppliers', () => {
 
 	it('follows the cursor and advances the watermark to the highest instant', async () => {
 		const ctx = fakeContext({
+			poll: true,
 			responses: [
 				ok(page([supplier('AAA010101AAA', '2026-12-09T12:00:01.000Z')], 'c1')),
 				ok(page([supplier('BBB010101BBB', '2026-12-09T12:00:05.000Z')])),
@@ -62,6 +69,7 @@ describe('pollSuppliers', () => {
 		const at = '2026-12-09T12:00:05.000Z';
 		const seen = dedupKey({ rfc: 'BBB010101BBB', actualizado_en: at });
 		const ctx = fakeContext({
+			poll: true,
 			responses: [ok(page([supplier('BBB010101BBB', at), supplier('CCC010101CCC', at)]))],
 		});
 		const state: PollState = { watermark: at, seenAtWatermark: [seen] };
@@ -73,6 +81,7 @@ describe('pollSuppliers', () => {
 
 	it('emits a supplier again when its actualizado_en moves', async () => {
 		const ctx = fakeContext({
+			poll: true,
 			responses: [ok(page([supplier('BBB010101BBB', '2026-12-09T12:10:00.000Z')]))],
 		});
 		const state: PollState = {
@@ -87,7 +96,7 @@ describe('pollSuppliers', () => {
 	it('leaves the state alone when nothing new arrives', async () => {
 		const at = '2026-12-09T12:00:05.000Z';
 		const key = dedupKey({ rfc: 'BBB010101BBB', actualizado_en: at });
-		const ctx = fakeContext({ responses: [ok(page([supplier('BBB010101BBB', at)]))] });
+		const ctx = fakeContext({ poll: true, responses: [ok(page([supplier('BBB010101BBB', at)]))] });
 		const state: PollState = { watermark: at, seenAtWatermark: [key] };
 		expect(await pollSuppliers(asCtx(ctx), state, {})).toEqual([]);
 		expect(state).toEqual({ watermark: at, seenAtWatermark: [key] });
@@ -97,7 +106,7 @@ describe('pollSuppliers', () => {
 		const responses = Array.from({ length: MAX_PAGES_PER_POLL }, (_, n) =>
 			ok(page([supplier(`R${String(n).padStart(11, '0')}`, `2026-12-09T12:00:${String(n).padStart(2, '0')}.000Z`)], `c${n}`)),
 		);
-		const ctx = fakeContext({ responses });
+		const ctx = fakeContext({ poll: true, responses });
 		const state: PollState = { watermark: '2026-12-09T12:00:00.000Z', seenAtWatermark: [] };
 		const rows = await pollSuppliers(asCtx(ctx), state, {});
 		expect(ctx.calls).toHaveLength(MAX_PAGES_PER_POLL);
@@ -107,6 +116,7 @@ describe('pollSuppliers', () => {
 
 	it('surfaces the API error message and code', async () => {
 		const ctx = fakeContext({
+			poll: true,
 			responses: [
 				{
 					statusCode: 401,
@@ -123,6 +133,7 @@ describe('pollSuppliers', () => {
 describe('latestSupplier (manual mode)', () => {
 	it('walks to the last page and returns only the newest row', async () => {
 		const ctx = fakeContext({
+			poll: true,
 			responses: [
 				ok(page([supplier('AAA010101AAA', '2026-12-01T00:00:00.000Z')], 'c1')),
 				ok(page([supplier('BBB010101BBB', '2026-12-02T00:00:00.000Z'), supplier('CCC010101CCC', '2026-12-03T00:00:00.000Z')])),
@@ -140,6 +151,7 @@ describe('VigiaLegalTrigger.poll', () => {
 
 	it('manual mode returns the latest item', async () => {
 		const ctx = fakeContext({
+			poll: true,
 			mode: 'manual',
 			params: { filters: {} },
 			responses: [ok(page([supplier('AAA010101AAA', '2026-12-01T00:00:00.000Z')]))],
