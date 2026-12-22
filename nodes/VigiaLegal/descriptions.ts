@@ -113,7 +113,7 @@ export const properties: INodeProperties[] = [
 		displayName: 'Contact Email',
 		name: 'contactoCorreo',
 		type: 'string',
-		placeholder: 'name@email.com',
+		placeholder: 'nombre@ejemplo.mx',
 		required: true,
 		displayOptions: { show: { ...supplier, operation: ['create'] } },
 		default: '',
