@@ -18,7 +18,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Francis-builds/n8n-nodes-vigialegal.git"
+    "url": "git+https://github.com/Vigia-Legal/n8n-nodes-vigialegal.git"
   },
   "scripts": {
     "build": "n8n-node build",
@@ -56,7 +56,7 @@
     "n8n-workflow": "*"
   },
   "bugs": {
-    "url": "https://github.com/Francis-builds/n8n-nodes-vigialegal/issues"
+    "url": "https://github.com/Vigia-Legal/n8n-nodes-vigialegal/issues"
   },
   "publishConfig": {
     "access": "public"
