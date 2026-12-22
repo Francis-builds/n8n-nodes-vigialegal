@@ -6,12 +6,12 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://github.com/Francis-builds/n8n-nodes-vigialegal#credentials"
+				"url": "https://github.com/Vigia-Legal/n8n-nodes-vigialegal#credentials"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://github.com/Francis-builds/n8n-nodes-vigialegal#readme"
+				"url": "https://github.com/Vigia-Legal/n8n-nodes-vigialegal#readme"
 			}
 		]
 	}
