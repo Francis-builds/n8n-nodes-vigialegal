@@ -28,7 +28,7 @@ describe('supplier', () => {
 			rfc: ' aaa010101aaa ',
 			razonSocial: 'Demo SA',
 			contactoNombre: 'Ana',
-			contactoCorreo: 'ana@demo.mx',
+			contactoCorreo: 'ana@ejemplo.mx',
 			additionalFields: { codigo_erp: 'P-1', numero_repse: '', vigencia_repse: '2027-01-31T00:00:00.000-06:00' },
 		}, [ok({ rfc: 'AAA010101AAA' }, 201)]);
 		const out = await go(ctx);
@@ -39,7 +39,7 @@ describe('supplier', () => {
 			rfc: 'AAA010101AAA',
 			razon_social: 'Demo SA',
 			contacto_nombre: 'Ana',
-			contacto_correo: 'ana@demo.mx',
+			contacto_correo: 'ana@ejemplo.mx',
 			codigo_erp: 'P-1',
 			vigencia_repse: '2027-01-31',
 		});
@@ -49,7 +49,7 @@ describe('supplier', () => {
 
 	it('create: an Idempotency Key set by the user wins', async () => {
 		const ctx = make('supplier', 'create', {
-			rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@x.mx',
+			rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@ejemplo.mx',
 			options: { idempotencyKey: 'mi-clave-1' },
 		});
 		await go(ctx);
@@ -58,7 +58,7 @@ describe('supplier', () => {
 
 	it('create: a 409 shows the Vigía code and message', async () => {
 		const ctx = make('supplier', 'create', {
-			rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@x.mx',
+			rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@ejemplo.mx',
 		}, [{ statusCode: 409, body: { error: { code: 'proveedor_existe', message: 'Ya hay un proveedor con ese RFC.', param: 'rfc' }, request_id: 'req_9' } }]);
 		await expect(go(ctx)).rejects.toMatchObject({
 			message: 'Ya hay un proveedor con ese RFC.',
@@ -217,7 +217,7 @@ describe('helpers', () => {
 		const keyOf = async (op: 'create' | 'upload', content = '%PDF-1.4') => {
 			const ctx =
 				op === 'create'
-					? make('supplier', 'create', { rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@x.mx' }, [ok({}, 201)])
+					? make('supplier', 'create', { rfc: 'AAA010101AAA', razonSocial: 'x', contactoNombre: 'x', contactoCorreo: 'x@ejemplo.mx' }, [ok({}, 201)])
 					: make('document', 'upload', { rfc: 'AAA010101AAA', binaryPropertyName: 'data', tipo: '03', additionalFields: {} }, [ok({}, 202)], {
 							binary: { buffer: Buffer.from(content), fileName: 'a.pdf' },
 						});

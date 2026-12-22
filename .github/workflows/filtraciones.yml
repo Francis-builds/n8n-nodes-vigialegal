@@ -1,0 +1,17 @@
+name: Control de filtraciones
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  filtraciones:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar nombres de cuentas, correos, hosts, RFC/CURP y llaves
+        env:
+          VIGIA_DENYLIST: ${{ secrets.VIGIA_DENYLIST }}
+        run: bash scripts/chequeo-de-filtraciones.sh
